@@ -1,0 +1,40 @@
+version: 2
+
+exposures:
+  - name: revenue_dashboard_power_bi
+    type: dashboard
+    maturity: high
+    url: https://app.powerbi.com/groups/ecommerce-lakehouse
+    description: >
+      Executive revenue dashboard showing daily KPIs, category performance,
+      and regional revenue breakdowns. Refreshes every 4 hours.
+    depends_on:
+      - ref('mart_revenue_daily')
+    owner:
+      name: Sai Teja
+      email: vsteja.de@gmail.com
+
+  - name: customer_retention_tableau
+    type: dashboard
+    maturity: medium
+    description: >
+      Customer retention and LTV Tableau workbook used by CRM team
+      for churn prevention campaigns.
+    depends_on:
+      - ref('mart_customer_ltv')
+    owner:
+      name: Sai Teja
+      email: vsteja.de@gmail.com
+
+  - name: ml_feature_store
+    type: ml
+    maturity: low
+    description: >
+      Feature engineering pipeline consuming Silver orders and Gold LTV
+      for customer propensity and churn ML models.
+    depends_on:
+      - ref('mart_customer_ltv')
+      - ref('mart_revenue_daily')
+    owner:
+      name: Sai Teja
+      email: vsteja.de@gmail.com

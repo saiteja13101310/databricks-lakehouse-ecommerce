@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: mart_revenue_daily
+    description: >
+      Daily revenue aggregated by category, country, and customer segment.
+      Primary Gold layer table consumed by Power BI and Tableau dashboards.
+    columns:
+      - name: order_date
+        description: "Business date of the orders"
+        tests: [not_null]
+      - name: net_revenue
+        description: "Completed order revenue net of cancellations"
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+      - name: total_orders
+        description: "Count of all orders regardless of status"
+        tests: [not_null]
+      - name: completion_rate_pct
+        description: "Percentage of orders that reached completed status"
+
+  - name: mart_customer_ltv
+    description: >
+      Customer Lifetime Value with LTV tier, churn risk, and purchase frequency.
+      Used by CRM and retention marketing teams.
+    columns:
+      - name: customer_id
+        description: "Unique customer identifier"
+        tests: [not_null, unique]
+      - name: lifetime_value
+        description: "Total revenue from completed orders for this customer"
+        tests: [not_null]
+      - name: ltv_tier
+        description: "Platinum / Gold / Silver / Bronze tier assignment"
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['Platinum', 'Gold', 'Silver', 'Bronze']
+      - name: churn_risk
+        description: "High / Medium / Low based on days since last order"
+        tests:
+          - accepted_values:
+              values: ['High', 'Medium', 'Low']
