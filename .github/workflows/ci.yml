@@ -1,0 +1,128 @@
+name: Databricks Lakehouse CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+env:
+  DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+  DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+  DATABRICKS_HTTP_PATH: ${{ secrets.DATABRICKS_HTTP_PATH }}
+
+jobs:
+  lint:
+    name: Lint & Static Analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install linting tools
+        run: pip install flake8 black sqlfluff
+
+      - name: Lint Python notebooks
+        run: |
+          flake8 notebooks/ scripts/ dlt/ \
+            --max-line-length=120 \
+            --extend-ignore=E501,W503 \
+            --exclude=__pycache__
+
+      - name: Format check (Black)
+        run: black --check --line-length 120 scripts/
+
+      - name: Lint SQL (sqlfluff)
+        run: |
+          sqlfluff lint dbt/models/ \
+            --dialect spark \
+            --templater dbt \
+            --ignore templating
+
+  unit-tests:
+    name: PySpark Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install pyspark==3.5.0 delta-spark==3.1.0 pytest pytest-cov pandas pyarrow numpy
+
+      - name: Generate sample data
+        run: python scripts/data_generator.py
+
+      - name: Run unit tests
+        run: |
+          pytest tests/ -v \
+            --cov=. \
+            --cov-report=xml \
+            --cov-report=term-missing
+
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          file: ./coverage.xml
+
+  dbt-validate:
+    name: dbt Compile & Validate
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dbt-databricks
+        run: pip install dbt-databricks==1.8.0
+
+      - name: dbt compile (SQL validation)
+        working-directory: dbt
+        run: dbt compile --profiles-dir . --target dev --no-write-json
+        continue-on-error: true
+
+      - name: dbt docs generate
+        working-directory: dbt
+        run: dbt docs generate --no-compile
+        continue-on-error: true
+
+  deploy:
+    name: Deploy to Databricks
+    runs-on: ubuntu-latest
+    needs: [unit-tests, dbt-validate]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Databricks CLI
+        run: curl -fsSL https://raw.githubusercontent.com/databricks/setup-cli/main/install.sh | sh
+
+      - name: Configure Databricks CLI
+        run: databricks configure --host "$DATABRICKS_HOST" --token "$DATABRICKS_TOKEN"
+
+      - name: Deploy notebooks to workspace
+        run: |
+          databricks workspace import-dir notebooks \
+            /Shared/ecommerce-lakehouse/notebooks \
+            --overwrite
+
+      - name: Deploy DLT pipeline
+        run: databricks pipelines deploy --settings config/dlt_pipeline_config.json
+
+      - name: Trigger Bronze ingestion job
+        run: |
+          databricks jobs run-now \
+            --job-id "${{ secrets.BRONZE_JOB_ID }}" \
+            --notebook-params "{\"batch_date\":\"$(date +%Y-%m-%d)\"}"
