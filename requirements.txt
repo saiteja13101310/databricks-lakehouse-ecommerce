@@ -1,0 +1,12 @@
+pyspark==3.5.0
+delta-spark==3.1.0
+dbt-databricks==1.8.0
+pandas==2.2.0
+numpy==1.26.4
+pyarrow==15.0.0
+pytest==8.1.0
+pytest-cov==5.0.0
+black==24.4.2
+flake8==7.0.0
+sqlfluff==3.0.0
+databricks-sdk==0.26.0

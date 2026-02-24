@@ -1,0 +1,23 @@
+{
+  "cluster_name": "ecommerce-lakehouse-cluster",
+  "spark_version": "14.3.x-scala2.12",
+  "node_type_id": "Standard_DS3_v2",
+  "autoscale": {
+    "min_workers": 2,
+    "max_workers": 10
+  },
+  "spark_conf": {
+    "spark.databricks.delta.optimizeWrite.enabled": "true",
+    "spark.databricks.delta.autoCompact.enabled": "true",
+    "spark.sql.shuffle.partitions": "auto",
+    "spark.databricks.delta.schema.autoMerge.enabled": "true"
+  },
+  "spark_env_vars": {
+    "PYSPARK_PYTHON": "/databricks/python3/bin/python3"
+  },
+  "azure_attributes": {
+    "availability": "SPOT_WITH_FALLBACK_AZURE",
+    "spot_bid_max_price": -1
+  },
+  "runtime_engine": "PHOTON"
+}

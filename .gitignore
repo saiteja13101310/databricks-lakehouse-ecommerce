@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+.venv/
+venv/
+env/
+
+# dbt
+dbt/target/
+dbt/dbt_packages/
+dbt/logs/
+dbt/.user.yml
+
+# Data files (generated)
+data/sample/*.csv
+data/sample/*.json
+data/sample/*.parquet
+data/sample/*.delta
+
+# Databricks
+.databricks/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# Environment
+.env
+.env.local
+*.env
+
+# Coverage
+.coverage
+coverage.xml
+htmlcov/
+
+# Secrets
+*.pem
+*.key
+secrets/

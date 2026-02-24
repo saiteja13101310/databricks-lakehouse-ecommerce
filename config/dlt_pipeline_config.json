@@ -1,0 +1,41 @@
+{
+  "name": "ecommerce-lakehouse-dlt-pipeline",
+  "edition": "ADVANCED",
+  "continuous": false,
+  "development": false,
+  "photon": true,
+  "channel": "CURRENT",
+  "catalog": "ecommerce_lakehouse",
+  "target": "bronze",
+  "libraries": [
+    {
+      "notebook": {
+        "path": "/Shared/ecommerce-lakehouse/dlt/pipeline"
+      }
+    }
+  ],
+  "clusters": [
+    {
+      "label": "default",
+      "autoscale": {
+        "min_workers": 2,
+        "max_workers": 8,
+        "mode": "ENHANCED"
+      },
+      "spark_conf": {
+        "spark.databricks.delta.optimizeWrite.enabled": "true",
+        "spark.databricks.delta.autoCompact.enabled": "true"
+      }
+    }
+  ],
+  "configuration": {
+    "landing_path":    "/mnt/landing/stream",
+    "checkpoint_path": "/mnt/checkpoints/dlt"
+  },
+  "notifications": [
+    {
+      "email_recipients": ["vsteja.de@gmail.com"],
+      "alerts": ["on-update-failure", "on-flow-failure"]
+    }
+  ]
+}

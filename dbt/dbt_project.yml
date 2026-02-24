@@ -1,0 +1,36 @@
+name: 'ecommerce_lakehouse'
+version: '1.0.0'
+config-version: 2
+
+profile: 'databricks_lakehouse'
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  ecommerce_lakehouse:
+    staging:
+      +schema: silver
+      +materialized: view
+    intermediate:
+      +schema: silver
+      +materialized: table
+      +file_format: delta
+    marts:
+      +schema: gold
+      +materialized: table
+      +file_format: delta
+      +post-hook:
+        - "OPTIMIZE {{ this }} ZORDER BY ({{ var('optimize_col', 'id') }})"
+
+vars:
+  catalog: "ecommerce_lakehouse"
+  bronze_schema: "bronze"
+  silver_schema: "silver"
+  gold_schema: "gold"
