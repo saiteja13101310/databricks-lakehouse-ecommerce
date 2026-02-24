@@ -47,3 +47,4 @@ htmlcov/
 *.pem
 *.key
 secrets/
+.github/
